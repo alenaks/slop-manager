@@ -2,7 +2,7 @@
 
 A small browser game about keeping AI requests moving. Reassign machines between models, keep the queues from filling up, and meet ten nerdy sloth personalities, each with one signature accessory and computing hardware growing from bits to AI accelerators.
 
-Ten levels with one progression. Request Lab lets you build your own traffic scenario and watch model traffic and its total live.
+Ten levels with one progression. Level 1 is currently a finite-workload prototype; levels 2–10 retain the original 45-second survival rules. Request Lab lets you build your own traffic scenario and watch model traffic and its total live.
 
 ## Play
 
@@ -35,10 +35,28 @@ Progress and Request Lab scenarios stay in browser local storage. Keep the exist
 
 Winning level N earns 10 × N chips the first time its chip reward is claimed, then N chips on subsequent wins. Losses earn nothing. The wallet and reward claims save alongside existing local progress. Players with older saves can still claim their first chip reward for each level.
 
-A spare machine starts at 8 + 2 × (N − 1) chips, increasing by 4 for each machine bought in the current round. Six extra queue slots start at 3 + (N − 1) chips, increasing by 2 for each upgrade to that model in the current round (up to 96 slots). Purchases are available before starting, while running, and while paused. They expire on restarting, replaying, switching levels, or reloading; spent chips are not refunded. Reset game clears both progress and the chip wallet. Request Lab remains independent of the campaign economy.
+For levels 2–10, a spare machine starts at 8 + 2 × (N − 1) chips, increasing by 4 for each machine bought in the current round. Six extra queue slots start at 3 + (N − 1) chips, increasing by 2 for each upgrade to that model in the current round (up to 96 slots). Purchases are available before starting, while running, and while paused. They expire on restarting, replaying, switching levels, or reloading; spent chips are not refunded. Reset game clears both progress and the chip wallet. Request Lab remains independent of the campaign economy.
 
 ## Purchase regression checks
 
-Run `node tests/chips.cjs` (no dependencies). This covers rewards, repeat claims, prices, affordability, saved balances, round-only upgrades, queue limits, selection preservation, and stable purchase contents across repeated renders.
+Run `node tests/chips.cjs` and `node tests/workload.cjs` (no dependencies). This covers rewards, repeat claims, prices, affordability, saved balances, round-only upgrades, queue limits, selection preservation, and stable purchase contents across repeated renders.
 
 For browser verification, press and hold each purchase button for 200–350 ms before releasing, before starting and while running or paused. Each press must buy exactly once; also check Enter/Space, insufficient-balance messages, and dragging the new spare machine. The game must not rebuild a purchase button's contents on every animation render: replacing a pressed child can cancel a real click.
+
+## Level 1: finite workload prototype
+
+Serve all 180 requests without overflowing a queue. There is no time limit. The progress bar measures requests served, and victory waits for all queues and in-flight work to finish.
+
+| Wave | Chat requests | Vision requests | Incoming requests per second (Chat / Vision) |
+| --- | ---: | ---: | --- |
+| 1 | 48 | 12 | 5.4 / 1.4 |
+| 2 | 12 | 48 | 1.4 / 5.4 |
+| 3 | 30 | 30 | 3.9 / 3.9 |
+
+Each model stops receiving requests once its wave allocation is sent. The next wave starts when the current allocation has been sent and at most four requests remain queued or in service. This lets efficient play advance sooner, with some overlap. The last wave ends only after every request is served.
+
+Every attempt starts with one machine per model, one spare, 24 queue slots per model, and a fresh 16-chip upgrade budget. There are no timed machine deliveries in this prototype. Machine processing stays at 0.45 seconds per request; assigning or moving a machine takes 0.45 seconds. Purchase prices use the existing level-1 formulas, but spending uses the attempt budget, never the saved reward wallet. Restarting, replaying, navigating away and back, or reloading restores the attempt budget and removes purchases. Pre-start purchases can be reset with Restart level without starting the simulation.
+
+The completion screen shows time and chips spent, with separate fastest and cheapest successful records. These new records are stored separately from the old survival record in the existing save. Winning still grants the existing first-clear/replay chip rewards to the saved wallet for the rest of the campaign; unspent attempt budget does not become wallet currency. Old progress, rewards, and unlocks remain intact.
+
+Simulation regression checks verify a zero-spend win, a faster purchased-machine win, exact request counts, reactive wave starts, draining, overflow, budget restoration, record persistence, and the original timed behavior outside this prototype.
