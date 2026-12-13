@@ -39,7 +39,7 @@ For levels 2–10, a spare machine starts at 8 + 2 × (N − 1) chips, increasin
 
 ## Purchase regression checks
 
-Run `node tests/chips.cjs` and `node tests/workload.cjs` (no dependencies). This covers rewards, repeat claims, prices, affordability, saved balances, round-only upgrades, queue limits, selection preservation, and stable purchase contents across repeated renders.
+Run `node tests/chips.cjs`, `node tests/workload.cjs` and `node tests/utilization.cjs` (no dependencies). This covers rewards, repeat claims, prices, affordability, saved balances, round-only upgrades, queue limits, selection preservation, and stable purchase contents across repeated renders.
 
 For browser verification, press and hold each purchase button for 200–350 ms before releasing, before starting and while running or paused. Each press must buy exactly once; also check Enter/Space, insufficient-balance messages, and dragging the new spare machine. The game must not rebuild a purchase button's contents on every animation render: replacing a pressed child can cancel a real click.
 
@@ -60,3 +60,11 @@ Every attempt starts with one machine per model, one spare, 24 queue slots per m
 The completion screen shows time and chips spent, with separate fastest and cheapest successful records. These new records are stored separately from the old survival record in the existing save. Winning still grants the existing first-clear/replay chip rewards to the saved wallet for the rest of the campaign; unspent attempt budget does not become wallet currency. Old progress, rewards, and unlocks remain intact.
 
 Simulation regression checks verify a zero-spend win, a faster purchased-machine win, exact request counts, reactive wave starts, draining, overflow, budget restoration, record persistence, and the original timed behavior outside this prototype.
+
+## Utilization and capacity tracker
+
+The sidebar shows utilization to two decimal places. Current utilization covers the last simulation second; round utilization is total busy machine-seconds divided by total owned machine-seconds, multiplied by 100. Idle spares and machines being reassigned remain in the denominator. A machine bought or delivered mid-round enters the denominator from that point onward. Partially processed requests contribute only their actual processing time. Pausing and the failure animation do not advance the measurements. Each attempt starts fresh.
+
+The accompanying chart compares total incoming demand with ready assigned processing capacity in requests per second. Capacity is ready assigned machines divided by 0.45 seconds per request; idle spares and machines moving between models add no available throughput. Green capacity changes in steps; coral shading marks demand above capacity. Buying queue slots expands waiting room and does not increase processing speed. The existing per-model traffic chart now sits below the model rows. Request Lab remains independent.
+
+Both outcome screens show round utilization, requests served, and peak queue fill. On a failure, the game freezes the full model queue, incoming request rate, and its ready processing capacity at the instant of overflow. A healthy fleet-wide average can coexist with a single overloaded model, so that per-model failure snapshot is shown separately. Utilization is a neutral efficiency measure, not a substitute for completion or a score where higher is always better.
